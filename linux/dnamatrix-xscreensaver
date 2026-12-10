@@ -11,7 +11,7 @@
 #
 # Install:
 #   sudo cp dnamatrix-xscreensaver /usr/local/bin/
-#   then add the "dnamatrix" line from linux/README.md to ~/.xscreensaver
+#   then add the "DNA Matrix" line from SCREENSAVER.md to ~/.xscreensaver
 set -eu
 
 DNAMATRIX="${DNAMATRIX:-dnamatrix}"

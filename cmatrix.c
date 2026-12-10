@@ -1180,7 +1180,15 @@ if (console) {
             count = 1;
         }
 
-        if ((keypress = wgetch(stdscr)) != ERR) {
+        keypress = wgetch(stdscr);
+#ifdef KEY_RESIZE
+        /* resizeterm() queues KEY_RESIZE after a real size change. It is
+         * not a keypress, so it must not end screensaver mode. */
+        if (keypress == KEY_RESIZE) {
+            keypress = ERR;
+        }
+#endif
+        if (keypress != ERR) {
             if (screensaver == 1) {
 #ifdef USE_TIOCSTI
                 char *str = malloc(0);

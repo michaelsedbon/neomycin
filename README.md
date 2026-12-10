@@ -45,7 +45,8 @@ cmake -S . -B build && cmake --build build
 ```
 
 Needs cmake and a wide-character ncurses — `brew install cmake ncurses` on
-macOS, `sudo apt install cmake libncursesw5-dev` on Debian/Ubuntu. `q` quits.
+macOS, `sudo apt install cmake libncursesw5-dev` on Debian/Ubuntu,
+`sudo dnf install cmake ncurses-devel` on Fedora. `q` quits.
 
 To put it on your lock screen as a real screen saver:
 

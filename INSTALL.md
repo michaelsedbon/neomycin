@@ -56,7 +56,7 @@ git clone https://github.com/michaelsedbon/neomycin.git
 cd neomycin
 cmake -S . -B build && cmake --build build
 ./build/dnamatrix
-sudo cmake --install build          # optional: /usr/local/bin/dnamatrix
+sudo cmake --install build          # optional: dnamatrix and both screen saver wrappers in /usr/local/bin
 ```
 
 ---
@@ -183,11 +183,42 @@ sounds like: one fullscreen terminal per output, killed when the idle period
 ends. It does **not** lock the screen — pair it with a real locker.
 
 ```bash
-swayidle -w \
+swayidle \
   timeout 300 '/usr/local/bin/dnamatrix-wayland' \
-  resume 'pkill -f dnamatrix-wayland' \
+  resume 'pkill -f "dnamatrix-wayland-instanc[e]"' \
   timeout 600 'swaylock -f'
 ```
+
+Keep the `[e]` in the pattern: without it `pkill` also matches swayidle's own
+command line and kills swayidle. Leave out swayidle's `-w`: the wrapper runs
+until its windows close, and `-w` makes swayidle wait for it, so the resume
+command never runs and the saver stays up after you come back.
+
+It needs foot, alacritty or kitty (`sudo dnf install foot swayidle` on Fedora).
+On KDE Plasma it finds the screens with `kscreen-doctor` and loads a small KWin
+script while it runs, so each screen gets its own window. Set the font size
+with `DNAMATRIX_FONT_SIZE`, and give one screen its own look with
+`DNAMATRIX_ARGS_0`, `DNAMATRIX_ARGS_1`, ... (added after `DNAMATRIX_ARGS`).
+
+To start it with every Plasma login, a systemd user unit
+(`~/.config/systemd/user/dnamatrix-idle.service`):
+
+```ini
+[Unit]
+Description=dnamatrix screensaver after 5 minutes idle
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Environment=DNAMATRIX_FONT_SIZE=19
+ExecStart=/usr/bin/swayidle timeout 300 '/usr/local/bin/dnamatrix-wayland' resume 'pkill -f "dnamatrix-wayland-instanc[e]"'
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
+```
+
+then `systemctl --user enable --now dnamatrix-idle.service`.
 
 More detail and the reasoning behind both: [SCREENSAVER.md](SCREENSAVER.md).
 

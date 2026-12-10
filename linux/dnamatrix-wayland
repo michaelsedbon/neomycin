@@ -9,13 +9,28 @@
 # not integrate with the lock screen — pair it with a real locker
 # (swaylock, hyprlock) if you want the screen actually locked.
 #
-#   swayidle -w \
+#   swayidle \
 #       timeout 300 'dnamatrix-wayland' \
-#       resume      'pkill -f "dnamatrix-wayland-instance"'
+#       resume      'pkill -f "dnamatrix-wayland-instanc[e]"'
+#
+# The [e] keeps the pattern from matching swayidle's own command line, which
+# contains this resume string; without it pkill kills swayidle too.
+# Leave out swayidle's -w: this script runs until the windows close, and -w
+# makes swayidle wait for it, so the resume command would never run.
+#
+# Works on sway, Hyprland and KDE Plasma. On Plasma a small KWin script puts
+# one window on each screen; elsewhere the compositor decides.
 set -eu
 
+#   DNAMATRIX_FONT_SIZE  terminal font size in points (default: the terminal's)
+#   DNAMATRIX_ARGS       flags for every window
+#   DNAMATRIX_ARGS_0, DNAMATRIX_ARGS_1, ...
+#                        extra flags for window 0, 1, ..., added after
+#                        DNAMATRIX_ARGS, so each screen can show its own
+#                        view: DNAMATRIX_ARGS_1="-T ice -a"
 DNAMATRIX="${DNAMATRIX:-dnamatrix}"
 ARGS="${DNAMATRIX_ARGS:--b -d 35 -D 3 -u 7 -s}"
+FONT_SIZE="${DNAMATRIX_FONT_SIZE:-}"
 MARK=dnamatrix-wayland-instance
 
 term=""
@@ -24,21 +39,73 @@ for t in foot alacritty kitty; do
 done
 [ -n "$term" ] || { echo "install foot, alacritty or kitty" >&2; exit 1; }
 
+kde=""
+case ":${XDG_CURRENT_DESKTOP:-}:" in
+*:KDE:*) command -v kscreen-doctor >/dev/null 2>&1 &&
+         command -v gdbus >/dev/null 2>&1 && kde=1 ;;
+esac
+
 # One window per output when the compositor can list them, else just one.
+# grep -c prints 0 and fails when nothing matches (swaymsg or hyprctl is
+# installed but is not the running compositor), so check the count instead
+# of appending a fallback to it.
 outputs=1
-if command -v swaymsg >/dev/null 2>&1; then
-    outputs=$(swaymsg -t get_outputs -r 2>/dev/null | grep -c '"name"' || echo 1)
+if [ -n "$kde" ]; then
+    outputs=$(kscreen-doctor -j 2>/dev/null | grep -c '"enabled": true') || true
+elif command -v swaymsg >/dev/null 2>&1; then
+    outputs=$(swaymsg -t get_outputs -r 2>/dev/null | grep -c '"name"') || true
 elif command -v hyprctl >/dev/null 2>&1; then
-    outputs=$(hyprctl monitors -j 2>/dev/null | grep -c '"name"' || echo 1)
+    outputs=$(hyprctl monitors -j 2>/dev/null | grep -c '"name"') || true
+fi
+[ "${outputs:-0}" -ge 1 ] 2>/dev/null || outputs=1
+
+# KWin opens every new window on the active screen, so on Plasma load a
+# KWin script for as long as the windows live. It sends the window whose
+# app id ends in -N to screen N and makes it fullscreen there.
+KWIN_SCRIPT=dnamatrix-wayland-place
+kwin() {
+    method=$1; shift
+    gdbus call --session --dest org.kde.KWin --object-path /Scripting \
+        --method "org.kde.kwin.Scripting.$method" "$@" >/dev/null 2>&1 || true
+}
+if [ -n "$kde" ]; then
+    js=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/$KWIN_SCRIPT.XXXXXX")
+    trap 'kwin unloadScript "$KWIN_SCRIPT"; rm -f "$js"' EXIT
+    trap 'exit 1' HUP INT TERM
+    cat >"$js" <<EOF
+function place(w) {
+    var m = /^$MARK-([0-9]+)\$/.exec(w.resourceClass);
+    if (!m) return;
+    var screens = workspace.screens;
+    var s = screens[Number(m[1]) % screens.length];
+    if (w.output !== s) {
+        w.fullScreen = false;
+        workspace.sendClientToScreen(w, s);
+    }
+    w.fullScreen = true;
+}
+workspace.windowAdded.connect(place);
+workspace.windowList().forEach(place);
+EOF
+    kwin unloadScript "$KWIN_SCRIPT"
+    kwin loadScript "$js" "$KWIN_SCRIPT"
+    kwin start
 fi
 
 i=0
 while [ "$i" -lt "$outputs" ]; do
+    id="$MARK-$i"
+    eval "args=\"\$ARGS \${DNAMATRIX_ARGS_$i:-}\""
     case "$term" in
-    foot)      foot --fullscreen --app-id="$MARK" -- "$DNAMATRIX" $ARGS & ;;
-    alacritty) alacritty --class "$MARK" -o window.startup_mode=\"Fullscreen\" \
-                   -e "$DNAMATRIX" $ARGS & ;;
-    kitty)     kitty --class "$MARK" --start-as=fullscreen "$DNAMATRIX" $ARGS & ;;
+    foot)      foot --fullscreen --app-id="$id" \
+                   ${FONT_SIZE:+--font=monospace:size=$FONT_SIZE} \
+                   -- "$DNAMATRIX" $args & ;;
+    alacritty) alacritty --class "$id" -o window.startup_mode=\"Fullscreen\" \
+                   ${FONT_SIZE:+-o font.size=$FONT_SIZE} \
+                   -e "$DNAMATRIX" $args & ;;
+    kitty)     kitty --class "$id" --start-as=fullscreen \
+                   ${FONT_SIZE:+-o font_size=$FONT_SIZE} \
+                   "$DNAMATRIX" $args & ;;
     esac
     i=$((i + 1))
 done
