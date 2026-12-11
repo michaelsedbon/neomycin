@@ -261,11 +261,10 @@ kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.k
 kpackagetool6 --type Plasma/Wallpaper --remove neomycin.dnamatrix
 ```
 
-The password box is drawn by Plasma, not by the wallpaper, so a broken
-wallpaper leaves an empty background, not a locked-out screen. If the lock
-screen ever stops responding, unlock it from another machine over ssh, or from
-a text console (Ctrl+Alt+F3): `loginctl list-sessions`, then
-`loginctl unlock-session <id>`.
+The clock and password box belong to Plasma's lock screen, not to the
+wallpaper. If the lock screen ever stops responding, unlock it from another
+machine over ssh, or from a text console (Ctrl+Alt+F3): `loginctl
+list-sessions`, then `loginctl unlock-session <id>`.
 
 More detail and the reasoning behind both: [SCREENSAVER.md](SCREENSAVER.md).
 
