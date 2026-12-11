@@ -220,6 +220,53 @@ WantedBy=graphical-session.target
 
 then `systemctl --user enable --now dnamatrix-idle.service`.
 
+### KDE Plasma lock screen
+
+When the screen is locked (Meta+L), Plasma's lock screen covers every window,
+so the terminals above keep running unseen behind it. To have the rain on the
+lock screen itself, install the Plasma wallpaper package in
+`linux/plasma-wallpaper/` and make it the lock-screen wallpaper:
+
+```bash
+kpackagetool6 --type Plasma/Wallpaper --install linux/plasma-wallpaper/neomycin.dnamatrix
+kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin neomycin.dnamatrix
+```
+
+The next lock shows it, one rain per screen, with the clock and password box
+on top as usual. You can also pick **DNA Rain (dnamatrix)** under **System
+Settings → Screen Locking → Appearance**, which shows its settings too.
+
+To try it without locking anything, run the lock screen in test mode against
+a copy of your settings. It closes itself after 30 seconds:
+
+```bash
+mkdir -p /tmp/dnarain-cfg
+cp ~/.config/kdeglobals ~/.config/kscreenlockerrc /tmp/dnarain-cfg/
+kwriteconfig6 --file /tmp/dnarain-cfg/kscreenlockerrc --group Greeter --key WallpaperPlugin neomycin.dnamatrix
+XDG_CONFIG_HOME=/tmp/dnarain-cfg timeout 30 /usr/libexec/kscreenlocker_greet --testing
+```
+
+Check it is running: every time the lock screen starts, each screen logs one
+line, e.g. `dnamatrix rain: 170x41 cells of 15.00x35 px`:
+
+```bash
+journalctl --user -b -g 'dnamatrix rain'
+```
+
+After changing the package, reinstall it with `--upgrade` in place of
+`--install`. To go back to Plasma's slideshow and remove the package:
+
+```bash
+kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.slideshow
+kpackagetool6 --type Plasma/Wallpaper --remove neomycin.dnamatrix
+```
+
+The password box is drawn by Plasma, not by the wallpaper, so a broken
+wallpaper leaves an empty background, not a locked-out screen. If the lock
+screen ever stops responding, unlock it from another machine over ssh, or from
+a text console (Ctrl+Alt+F3): `loginctl list-sessions`, then
+`loginctl unlock-session <id>`.
+
 More detail and the reasoning behind both: [SCREENSAVER.md](SCREENSAVER.md).
 
 ## Raining your own sequence
