@@ -28,8 +28,9 @@ Ships as two things:
   `.saver` bundle cannot host a terminal. On Linux the terminal program is driven by
   [`linux/dnamatrix-xscreensaver`](linux/dnamatrix-xscreensaver) (X11) or
   [`linux/dnamatrix-wayland`](linux/dnamatrix-wayland) (swayidle) instead, which run it
-  inside a terminal in the screensaver's window. There is no Windows screen saver yet;
-  the terminal program should build there with PDCurses but is untested.
+  inside a terminal in the screensaver's window.
+- **DNA Matrix.scr** — a native Windows screen saver in [`windows/`](windows/), built
+  with the C# compiler that ships with Windows, so there is nothing to install.
   See [SCREENSAVER.md](SCREENSAVER.md).
 
 Both read the same motif table: `saver/Sources/Motifs.swift` is generated from
@@ -55,7 +56,13 @@ cd saver && ./build.sh install      # macOS: builds and installs the .saver
 ```
 
 then **System Settings → Screen Saver → Other → DNA Matrix**. On Linux use
-`linux/dnamatrix-xscreensaver` (X11) or `linux/dnamatrix-wayland` (swayidle).
+`linux/dnamatrix-xscreensaver` (X11) or `linux/dnamatrix-wayland` (swayidle). On
+Windows, from PowerShell:
+
+```powershell
+.\windows\build.ps1 install       # builds DNA Matrix.scr and opens Screen Saver Settings
+```
+
 Step-by-step, including how to change the settings afterwards:
 [INSTALL.md](INSTALL.md) and [SCREENSAVER.md](SCREENSAVER.md).
 

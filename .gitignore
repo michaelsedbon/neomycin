@@ -36,6 +36,7 @@ build/
 saver/build/
 dnamatrix
 dnamatrix.exe
+windows/*.scr
 
 # local stash of the upstream clone used to create the import commit
 .git-upstream-cmatrix/

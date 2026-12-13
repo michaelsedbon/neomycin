@@ -1,14 +1,14 @@
 # Running dnamatrix as a screensaver
 
-Two different things, because the two platforms work differently:
+Different things, because the platforms work differently:
 
-| | macOS | Linux |
-|---|---|---|
-| What runs | `DNA Matrix.saver` — a native screensaver with its own renderer | the `dnamatrix` terminal program inside a terminal |
-| All displays | yes, macOS creates one instance per screen | yes, xscreensaver does it |
-| Starts on idle | yes, System Settings sets the delay | yes |
-| Over the lock screen | yes | yes with xscreensaver; on KDE Plasma as the lock-screen wallpaper |
-| Quits on input | yes, any key or mouse movement | yes |
+| | macOS | Linux | Windows |
+|---|---|---|---|
+| What runs | `DNA Matrix.saver` — a native screensaver with its own renderer | the `dnamatrix` terminal program inside a terminal | `DNA Matrix.scr` — a native screensaver with its own renderer |
+| All displays | yes, macOS creates one instance per screen | yes, xscreensaver does it | yes, one window per screen |
+| Starts on idle | yes, System Settings sets the delay | yes | yes, Screen Saver Settings sets the delay |
+| Over the lock screen | yes | yes with xscreensaver; on KDE Plasma as the lock-screen wallpaper | no — Windows shows the logon screen on resume |
+| Quits on input | yes, any key or mouse movement | yes | yes, any key, click or mouse movement |
 
 The sequences are the same on both: `saver/Sources/Motifs.swift` is **generated** from
 `dna_motifs.h` by `saver/tools/gen_motifs.py`, which `build.sh` runs every time. Edit the
@@ -148,3 +148,39 @@ QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qml linux/plasma-wallpaper/test/con
 ```
 
 A step-by-step version of all of this, with troubleshooting: [INSTALL.md](INSTALL.md).
+
+## Windows
+
+```powershell
+.\windows\build.ps1 install
+```
+
+`build.ps1` regenerates `windows/Motifs.cs` from `dna_motifs.h` and `dna_themes.h` with
+`windows/gen_motifs.py` (if Python is on the PATH; otherwise it uses the checked-in copy),
+compiles `windows/DNA Matrix.scr` with the `csc.exe` that ships with .NET Framework 4, and
+with `install` makes it the current screen saver and opens **Screen Saver Settings**. Set
+the wait time there; **Settings…** opens its options and **Preview** runs it. Plain
+`.\windows\build.ps1` only builds.
+
+The renderer is a C# port of the Plasma wallpaper's `rain.js`, so it is the same
+cmatrix-style rain with the same motif scan and callout placement, plus every theme from
+`dna_themes.h`, including the symbol rain of `barbie`, `christmas`, `hanukkah` and `ice`.
+
+Settings live in the registry under `HKCU\Software\Neomycin\DNAMatrix`:
+
+| Value | Default | What it does |
+|---|---|---|
+| `theme` | `matrix` | Colour theme, or `random` |
+| `framesPerSecond` | 14 | Scroll speed (2–30) |
+| `rows` | 60 | Rows of text on screen — fewer means bigger characters (16–140) |
+| `motifPercent` | 35 | Percent chance a strand carries a motif (0–100) |
+| `motifMax` | 3 | Most motifs on screen at once; 0 removes the cap |
+| `labels` | 1 | 0 highlights motifs but draws no callouts |
+
+The `.scr` takes the switches Windows passes a screen saver — `/s` full screen, `/c` the
+settings dialog, `/p <hwnd>` the preview — and two for testing: `/w` runs it in a normal
+window (`t` cycles the themes, `q` quits), and `/shot out.png [width height frames]`
+renders a frame to a PNG without opening a window.
+
+Some antivirus products flag a freshly compiled, unsigned `.scr` on heuristics alone. If
+the file vanishes right after building, add an exception for the `windows` folder.
