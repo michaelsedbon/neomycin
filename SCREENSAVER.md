@@ -182,5 +182,12 @@ settings dialog, `/p <hwnd>` the preview — and two for testing: `/w` runs it i
 window (`t` cycles the themes, `q` quits), and `/shot out.png [width height frames]`
 renders a frame to a PNG without opening a window.
 
+Windows starts a `.scr` with `/s` whatever follows it when it is double-clicked or run
+from PowerShell as `& "...\DNA Matrix.scr" /c`. To pass a switch, start it directly:
+
+```powershell
+Start-Process -NoNewWindow ".\windows\DNA Matrix.scr" -ArgumentList '/c'
+```
+
 Some antivirus products flag a freshly compiled, unsigned `.scr` on heuristics alone. If
 the file vanishes right after building, add an exception for the `windows` folder.
