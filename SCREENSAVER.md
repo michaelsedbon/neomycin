@@ -134,13 +134,15 @@ kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
 
 Like the macOS saver's `Motifs.swift`, `contents/ui/motifs.js` is **generated** from
 `dna_motifs.h` and `dna_themes.h`, by `linux/plasma-wallpaper/gen_motifs.py`. Run it
-after editing the header (`--check` only reports whether the file is stale). Two checks
-need no Plasma at all (`/usr/lib64/qt6/bin/qml` is Fedora's path; elsewhere try `qml6` or
+after editing the header (`--check` only reports whether the file is stale). Three checks
+need no running Plasma (`/usr/lib64/qt6/bin/qml` is Fedora's path; elsewhere try `qml6` or
 `/usr/lib/qt6/bin/qml`):
 
 ```bash
 # the engine: motifs intact, labels never overlap, rows redrawn when needed (prints PASS)
 QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qml linux/plasma-wallpaper/test/engine_test.qml
+# the settings page loads the way System Settings loads it (prints PASS; needs Kirigami)
+QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qml linux/plasma-wallpaper/test/config_test.qml
 # the rain in a plain window (add -- --grab out.png to save a frame instead)
 /usr/lib64/qt6/bin/qml linux/plasma-wallpaper/test/preview.qml
 ```
