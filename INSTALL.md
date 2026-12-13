@@ -56,7 +56,7 @@ git clone https://github.com/michaelsedbon/neomycin.git
 cd neomycin
 cmake -S . -B build && cmake --build build
 ./build/dnamatrix
-sudo cmake --install build          # optional: /usr/local/bin/dnamatrix
+sudo cmake --install build          # optional: dnamatrix and both screen saver wrappers in /usr/local/bin
 ```
 
 ---
@@ -183,11 +183,88 @@ sounds like: one fullscreen terminal per output, killed when the idle period
 ends. It does **not** lock the screen — pair it with a real locker.
 
 ```bash
-swayidle -w \
+swayidle \
   timeout 300 '/usr/local/bin/dnamatrix-wayland' \
-  resume 'pkill -f dnamatrix-wayland' \
+  resume 'pkill -f "dnamatrix-wayland-instanc[e]"' \
   timeout 600 'swaylock -f'
 ```
+
+Keep the `[e]` in the pattern: without it `pkill` also matches swayidle's own
+command line and kills swayidle. Leave out swayidle's `-w`: the wrapper runs
+until its windows close, and `-w` makes swayidle wait for it, so the resume
+command never runs and the saver stays up after you come back.
+
+It needs foot, alacritty or kitty (`sudo dnf install foot swayidle` on Fedora).
+On KDE Plasma it finds the screens with `kscreen-doctor` and loads a small KWin
+script while it runs, so each screen gets its own window. Set the font size
+with `DNAMATRIX_FONT_SIZE`, and give one screen its own look with
+`DNAMATRIX_ARGS_0`, `DNAMATRIX_ARGS_1`, ... (added after `DNAMATRIX_ARGS`).
+
+To start it with every Plasma login, a systemd user unit
+(`~/.config/systemd/user/dnamatrix-idle.service`):
+
+```ini
+[Unit]
+Description=dnamatrix screensaver after 5 minutes idle
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Environment=DNAMATRIX_FONT_SIZE=19
+ExecStart=/usr/bin/swayidle timeout 300 '/usr/local/bin/dnamatrix-wayland' resume 'pkill -f "dnamatrix-wayland-instanc[e]"'
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
+```
+
+then `systemctl --user enable --now dnamatrix-idle.service`.
+
+### KDE Plasma lock screen
+
+When the screen is locked (Meta+L), Plasma's lock screen covers every window,
+so the terminals above keep running unseen behind it. To have the rain on the
+lock screen itself, install the Plasma wallpaper package in
+`linux/plasma-wallpaper/` and make it the lock-screen wallpaper:
+
+```bash
+kpackagetool6 --type Plasma/Wallpaper --install linux/plasma-wallpaper/neomycin.dnamatrix
+kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin neomycin.dnamatrix
+```
+
+The next lock shows it, one rain per screen, with the clock and password box
+on top as usual. You can also pick **DNA Rain (dnamatrix)** under **System
+Settings → Screen Locking → Appearance**, which shows its settings too.
+
+To try it without locking anything, run the lock screen in test mode against
+a copy of your settings. It closes itself after 30 seconds:
+
+```bash
+mkdir -p /tmp/dnarain-cfg
+cp ~/.config/kdeglobals ~/.config/kscreenlockerrc /tmp/dnarain-cfg/
+kwriteconfig6 --file /tmp/dnarain-cfg/kscreenlockerrc --group Greeter --key WallpaperPlugin neomycin.dnamatrix
+XDG_CONFIG_HOME=/tmp/dnarain-cfg timeout 30 /usr/libexec/kscreenlocker_greet --testing
+```
+
+Check it is running: every time the lock screen starts, each screen logs one
+line, e.g. `dnamatrix rain: 170x41 cells of 15.00x35 px`:
+
+```bash
+journalctl --user -b -g 'dnamatrix rain'
+```
+
+After changing the package, reinstall it with `--upgrade` in place of
+`--install`. To go back to Plasma's slideshow and remove the package:
+
+```bash
+kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.slideshow
+kpackagetool6 --type Plasma/Wallpaper --remove neomycin.dnamatrix
+```
+
+The clock and password box belong to Plasma's lock screen, not to the
+wallpaper. If the lock screen ever stops responding, unlock it from another
+machine over ssh, or from a text console (Ctrl+Alt+F3): `loginctl
+list-sessions`, then `loginctl unlock-session <id>`.
 
 More detail and the reasoning behind both: [SCREENSAVER.md](SCREENSAVER.md).
 

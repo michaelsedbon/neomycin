@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
+  <kcfgfile name=""/>
+
+  <!-- Defaults match dnamatrix-wayland: -b -d 35 -D 3 -u 7, font size 19 -->
+  <group name="General">
+    <entry name="FontSize" type="Int">
+      <label>Font size in points</label>
+      <default>19</default>
+    </entry>
+    <entry name="MotifChance" type="Int">
+      <label>Chance that a falling strand carries a motif, in percent (dnamatrix -d)</label>
+      <default>35</default>
+    </entry>
+    <entry name="MaxMotifs" type="Int">
+      <label>Most motifs on screen at once, 0 = no limit (dnamatrix -D)</label>
+      <default>3</default>
+    </entry>
+    <entry name="Labels" type="Bool">
+      <label>Name each motif next to it (off = dnamatrix -X)</label>
+      <default>true</default>
+    </entry>
+    <entry name="Delay" type="Int">
+      <label>Delay between frames in tens of milliseconds (dnamatrix -u)</label>
+      <default>7</default>
+    </entry>
+    <entry name="BackgroundColor" type="Color">
+      <label>Background color</label>
+      <default>#000000</default>
+    </entry>
+  </group>
+
+</kcfg>

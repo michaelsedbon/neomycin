@@ -90,12 +90,45 @@ if (HAVE_USE_DEFAULT_COLORS)
     add_definitions(-DHAVE_USE_DEFAULT_COLORS)
 endif()
 
+# Same checks as configure.ac. Without them a CMake build never calls
+# resizeterm() on SIGWINCH, and -l always stops with "Unable to use both".
+check_symbol_exists(resizeterm "ncurses.h" HAVE_RESIZETERM)
+if (HAVE_RESIZETERM)
+    add_definitions(-DHAVE_RESIZETERM)
+endif()
+check_symbol_exists(wresize "ncurses.h" HAVE_WRESIZE)
+if (HAVE_WRESIZE)
+    add_definitions(-DHAVE_WRESIZE)
+endif()
+
+# consolechars wins over setfont, as in configure.ac. cmatrix.c only tests
+# whether these are defined, so the path itself is not passed on.
+find_program(CONSOLECHARS consolechars HINTS /usr/sbin /sbin)
+find_program(SETFONT setfont HINTS /usr/sbin /sbin)
+if (CONSOLECHARS)
+    message(STATUS "Console font tool: ${CONSOLECHARS}")
+    add_definitions(-DHAVE_CONSOLECHARS)
+elseif (SETFONT)
+    message(STATUS "Console font tool: ${SETFONT}")
+    add_definitions(-DHAVE_SETFONT)
+else()
+    message(STATUS "Console font tool: neither consolechars nor setfont found, -l will not work")
+endif()
+
 add_executable(dnamatrix cmatrix.c)
 
 target_link_libraries(dnamatrix ${CURSES_LIBRARIES})
 
 install(TARGETS dnamatrix DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES cmatrix.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+
+# The X11 (xscreensaver) and Wayland (swayidle) screen saver wrappers.
+if     (UNIX AND NOT APPLE)
+	install(PROGRAMS
+		"${CMAKE_SOURCE_DIR}/linux/dnamatrix-xscreensaver"
+		"${CMAKE_SOURCE_DIR}/linux/dnamatrix-wayland"
+		DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif  ()
 
 if     (UNIX)
 	foreach    (CONSOLE_FONTS_DIR ${CONSOLE_FONTS_DIRS})

@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "neomycin contributors"
+            }
+        ],
+        "Category": "",
+        "Description": "dnamatrix DNA rain with highlighted synthetic-biology motifs",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "neomycin.dnamatrix",
+        "License": "GPL-3.0-or-later",
+        "Name": "DNA Rain (dnamatrix)",
+        "Website": "https://github.com/michaelsedbon/neomycin"
+    },
+    "Keywords": "",
+    "X-KDE-ParentApp": "org.kde.plasmashell",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
