@@ -70,3 +70,17 @@ jobs:
         run: cmake -S . -B build -G Ninja && cmake --build build
       - name: Smoke test
         run: python tools/smoke.py ./build/dnamatrix.exe examples/pBR322.gb
+      - name: Build the screen saver
+        shell: pwsh
+        run: ./windows/build.ps1
+      - name: The generated C# matches the C motif table
+        shell: pwsh
+        run: |
+          git diff --exit-code windows/Motifs.cs
+          if ($LASTEXITCODE -ne 0) { throw "windows/Motifs.cs is stale; re-run windows/gen_motifs.py" }
+      - name: The screen saver renders a frame
+        shell: pwsh
+        run: |
+          $p = Start-Process -Wait -PassThru -NoNewWindow "windows/DNA Matrix.scr" `
+              -ArgumentList '/shot', "$PWD/frame.png", '1280', '720', '200'
+          if ($p.ExitCode -ne 0 -or (Get-Item frame.png).Length -lt 10000) { throw "no frame rendered" }
